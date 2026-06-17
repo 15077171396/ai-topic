@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wxl.backend.mapper.PermissionMapper">
+
+    <select id="selectPermissionCodesByUserId" resultType="java.lang.String">
+        SELECT DISTINCT p.code
+        FROM permission p
+        INNER JOIN role_permission rp ON p.id = rp.permission_id
+        INNER JOIN user_role ur ON rp.role_id = ur.role_id
+        WHERE ur.user_id = #{userId}
+          AND p.status = 1
+    </select>
+
+    <select id="selectAllPermissions" resultType="com.wxl.backend.model.entity.Permission">
+        SELECT * FROM permission WHERE status = 1 ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="selectPermissionsByRoleId" resultType="com.wxl.backend.model.entity.Permission">
+        SELECT p.*
+        FROM permission p
+        INNER JOIN role_permission rp ON p.id = rp.permission_id
+        WHERE rp.role_id = #{roleId}
+          AND p.status = 1
+        ORDER BY p.sort_order ASC, p.id ASC
+    </select>
+
+</mapper>
