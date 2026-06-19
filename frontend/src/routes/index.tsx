@@ -11,6 +11,14 @@ const Role = lazy(() => import('@/pages/System/Role'));
 const Permission = lazy(() => import('@/pages/System/Permission'));
 const Department = lazy(() => import('@/pages/System/Department'));
 const Major = lazy(() => import('@/pages/System/Major'));
+const TopicDeclare = lazy(() => import('@/pages/Topic/Declare'));
+const TopicReview = lazy(() => import('@/pages/Topic/Review'));
+const TopicLibrary = lazy(() => import('@/pages/Topic/Library'));
+const TopicApply = lazy(() => import('@/pages/TopicApply'));
+const DocumentTaskBook = lazy(() => import('@/pages/Document/TaskBook'));
+const DocumentProposal = lazy(() => import('@/pages/Document/Proposal'));
+const DocumentMidterm = lazy(() => import('@/pages/Document/Midterm'));
+const DocumentFinal = lazy(() => import('@/pages/Document/Final'));
 const Forbidden = lazy(() => import('@/pages/403'));
 const NotFound = lazy(() => import('@/pages/404'));
 
@@ -45,6 +53,14 @@ const routes: RouteObject[] = [
       { path: 'system/permission', element: withSuspense(<Permission />) },
       { path: 'system/department', element: withSuspense(<Department />) },
       { path: 'system/major', element: withSuspense(<Major />) },
+      { path: 'topic/declare', element: withSuspense(<TopicDeclare />) },
+      { path: 'topic/review', element: withSuspense(<TopicReview />) },
+      { path: 'topic/library', element: withSuspense(<TopicLibrary />) },
+      { path: 'topicApply', element: withSuspense(<TopicApply />) },
+      { path: 'document/taskbook', element: withSuspense(<DocumentTaskBook />) },
+      { path: 'document/proposal', element: withSuspense(<DocumentProposal />) },
+      { path: 'document/midterm', element: withSuspense(<DocumentMidterm />) },
+      { path: 'document/final', element: withSuspense(<DocumentFinal />) },
     ],
   },
   { path: '/403', element: withSuspense(<Forbidden />) },

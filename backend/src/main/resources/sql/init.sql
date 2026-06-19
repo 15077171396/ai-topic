@@ -280,6 +280,8 @@ INSERT INTO permission (id, parent_id, name, code, type, sort_order) VALUES
 (4011, 401, '下达任务书', 'document:taskbook:issue', 2, 1),
 (4012, 401, '撤回任务书', 'document:taskbook:withdraw', 2, 2),
 (4013, 401, '确认任务书', 'document:taskbook:confirm', 2, 3),
+(4014, 401, '学生修改任务书', 'document:taskbook:studentModify', 2, 4),
+(4015, 401, '审核任务书', 'document:taskbook:review', 2, 5),
 (4021, 402, '提交开题报告', 'document:proposal:submit', 2, 1),
 (4022, 402, '撤回开题报告', 'document:proposal:withdraw', 2, 2),
 (4023, 402, '批阅开题报告', 'document:proposal:review', 2, 3),

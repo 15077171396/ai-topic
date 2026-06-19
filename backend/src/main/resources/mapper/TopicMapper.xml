@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wxl.backend.mapper.TopicMapper">
+
+    <resultMap id="TopicPageVOMap" type="com.wxl.backend.model.vo.TopicPageVO">
+        <id column="id" property="id"/>
+        <result column="teacher_id" property="teacherId"/>
+        <result column="teacher_name" property="teacherName"/>
+        <result column="dept_id" property="deptId"/>
+        <result column="dept_name" property="deptName"/>
+        <result column="major_id" property="majorId"/>
+        <result column="major_name" property="majorName"/>
+        <result column="title" property="title"/>
+        <result column="description" property="description"/>
+        <result column="requirements" property="requirements"/>
+        <result column="quota_total" property="quotaTotal"/>
+        <result column="quota_used" property="quotaUsed"/>
+        <result column="quota_locked" property="quotaLocked"/>
+        <result column="remaining_quota" property="remainingQuota"/>
+        <result column="status" property="status"/>
+        <result column="source" property="source"/>
+        <result column="is_cross_major" property="isCrossMajor"/>
+        <result column="ai_quality_score" property="aiQualityScore"/>
+        <result column="similarity_warning" property="similarityWarning"/>
+        <result column="version" property="version"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <resultMap id="TopicVOMap" type="com.wxl.backend.model.vo.TopicVO" extends="TopicPageVOMap">
+        <result column="similarity_threshold" property="similarityThreshold"/>
+        <result column="version" property="version"/>
+    </resultMap>
+
+    <!-- 行锁查询课题 -->
+    <select id="selectForUpdate" resultType="com.wxl.backend.model.entity.Topic">
+        SELECT * FROM topic WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <!-- 分页查询课题 -->
+    <select id="selectTopicPage" resultMap="TopicPageVOMap">
+        SELECT
+            t.id, t.teacher_id, u.real_name AS teacher_name,
+            t.dept_id, d.name AS dept_name,
+            t.major_id, m.name AS major_name,
+            t.title, t.description, t.requirements,
+            t.quota_total, t.quota_used, t.quota_locked,
+            (t.quota_total - t.quota_used - t.quota_locked) AS remaining_quota,
+            t.status, t.source, t.is_cross_major,
+            t.ai_quality_score, t.similarity_warning,
+            t.version, t.create_time, t.update_time
+        FROM topic t
+        LEFT JOIN user u ON t.teacher_id = u.id
+        LEFT JOIN department d ON t.dept_id = d.id
+        LEFT JOIN major m ON t.major_id = m.id
+        <where>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND MATCH(t.title, t.description) AGAINST(#{query.keyword} IN NATURAL LANGUAGE MODE)
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND t.status = #{query.status}
+            </if>
+            <if test="query.teacherId != null">
+                AND t.teacher_id = #{query.teacherId}
+            </if>
+            <if test="query.deptId != null">
+                AND t.dept_id = #{query.deptId}
+            </if>
+            <if test="query.majorId != null">
+                AND t.major_id = #{query.majorId}
+            </if>
+            <if test="query.isCrossMajor != null">
+                AND t.is_cross_major = #{query.isCrossMajor}
+            </if>
+        </where>
+        ORDER BY t.create_time DESC
+    </select>
+
+    <!-- 查询课题详情 -->
+    <select id="selectTopicDetail" resultMap="TopicVOMap">
+        SELECT
+            t.id, t.teacher_id, u.real_name AS teacher_name,
+            t.dept_id, d.name AS dept_name,
+            t.major_id, m.name AS major_name,
+            t.title, t.description, t.requirements,
+            t.quota_total, t.quota_used, t.quota_locked,
+            (t.quota_total - t.quota_used - t.quota_locked) AS remaining_quota,
+            t.status, t.source, t.is_cross_major,
+            t.ai_quality_score, t.similarity_warning, t.similarity_threshold,
+            t.version, t.create_time, t.update_time
+        FROM topic t
+        LEFT JOIN user u ON t.teacher_id = u.id
+        LEFT JOIN department d ON t.dept_id = d.id
+        LEFT JOIN major m ON t.major_id = m.id
+        WHERE t.id = #{id}
+    </select>
+
+    <!-- FULLTEXT 相似度检测 -->
+    <select id="selectSimilarTopics" resultType="com.wxl.backend.model.entity.Topic">
+        SELECT * FROM topic
+        WHERE status IN ('APPROVED', 'PENDING_REVIEW', 'DRAFT')
+        AND MATCH(title, description) AGAINST(CONCAT(#{title}, ' ', #{description}) IN NATURAL LANGUAGE MODE)
+        LIMIT #{limit}
+    </select>
+
+</mapper>

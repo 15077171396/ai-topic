@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wxl.backend.mapper.DocumentMapper">
+
+    <resultMap id="DocumentPageVOMap" type="com.wxl.backend.model.vo.DocumentPageVO">
+        <id column="id" property="id"/>
+        <result column="student_id" property="studentId"/>
+        <result column="student_name" property="studentName"/>
+        <result column="teacher_id" property="teacherId"/>
+        <result column="teacher_name" property="teacherName"/>
+        <result column="type" property="type"/>
+        <result column="doc_version" property="docVersion"/>
+        <result column="file_name" property="fileName"/>
+        <result column="file_size" property="fileSize"/>
+        <result column="status" property="status"/>
+        <result column="is_locked" property="isLocked"/>
+        <result column="submit_time" property="submitTime"/>
+        <result column="approval_time" property="approvalTime"/>
+        <result column="last_modified_by" property="lastModifiedBy"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 行锁查询文档 -->
+    <select id="selectForUpdate" resultType="com.wxl.backend.model.entity.Document">
+        SELECT * FROM document WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <!-- 分页查询文档 -->
+    <select id="selectDocumentPage" resultMap="DocumentPageVOMap">
+        SELECT
+            d.id, d.student_id, su.real_name AS student_name,
+            d.teacher_id, tu.real_name AS teacher_name,
+            d.type, d.doc_version, d.file_name, d.file_size,
+            d.status, d.is_locked, d.submit_time, d.approval_time,
+            d.last_modified_by, d.create_time
+        FROM document d
+        LEFT JOIN user su ON d.student_id = su.id
+        LEFT JOIN user tu ON d.teacher_id = tu.id
+        LEFT JOIN teacher_student ts ON ts.student_id = d.student_id AND ts.status = 'ACTIVE'
+        LEFT JOIN topic t ON ts.topic_id = t.id
+        <where>
+            <if test="query.studentId != null">
+                AND d.student_id = #{query.studentId}
+            </if>
+            <if test="query.teacherId != null">
+                AND d.teacher_id = #{query.teacherId}
+            </if>
+            <if test="query.type != null and query.type != ''">
+                AND d.type = #{query.type}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND d.status = #{query.status}
+            </if>
+        </where>
+        ORDER BY d.update_time DESC
+    </select>
+
+    <!-- 查询学生的某类型文档 -->
+    <select id="selectByStudentAndType" resultType="com.wxl.backend.model.entity.Document">
+        SELECT * FROM document
+        WHERE student_id = #{studentId}
+        AND type = #{type}
+        LIMIT 1
+    </select>
+
+</mapper>

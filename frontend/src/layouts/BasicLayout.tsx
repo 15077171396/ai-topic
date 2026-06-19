@@ -1,12 +1,80 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ProLayout, PageContainer, type MenuDataItem } from '@ant-design/pro-components';
 import { Avatar, Dropdown, Spin, message } from 'antd';
-import { LogoutOutlined, UserOutlined } from '@ant-design/icons';
+import {
+  LogoutOutlined,
+  UserOutlined,
+  SettingOutlined,
+  TeamOutlined,
+  SafetyOutlined,
+  KeyOutlined,
+  BankOutlined,
+  AppstoreOutlined,
+  BookOutlined,
+  FormOutlined,
+  AuditOutlined,
+  DatabaseOutlined,
+  CheckSquareOutlined,
+  FolderOutlined,
+  ProfileOutlined,
+  FileTextOutlined,
+  FieldTimeOutlined,
+  ReadOutlined,
+  SearchOutlined,
+  SolutionOutlined,
+  EyeOutlined,
+  TrophyOutlined,
+  BarChartOutlined,
+  SwapOutlined,
+  UserSwitchOutlined,
+  ToolOutlined,
+  ClockCircleOutlined,
+  TableOutlined,
+  ApiOutlined,
+  FileSearchOutlined,
+  PieChartOutlined,
+} from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { usePermissionTree, useCurrentUser } from '@/hooks/useQueryHooks';
 import { logout } from '@/api/auth';
 import { useUserStore } from '@/stores/userStore';
+import { useTabsStore } from '@/stores/tabsStore';
+import TabsView from '@/components/TabsView';
 import type { PermissionTreeVO } from '@/types/permission';
+
+/** 菜单 path → 图标映射 */
+const MENU_ICON_MAP: Record<string, React.ReactNode> = {
+  '/system': <SettingOutlined />,
+  '/system/user': <TeamOutlined />,
+  '/system/role': <SafetyOutlined />,
+  '/system/permission': <KeyOutlined />,
+  '/system/department': <BankOutlined />,
+  '/system/major': <AppstoreOutlined />,
+  '/topic': <BookOutlined />,
+  '/topic/declare': <FormOutlined />,
+  '/topic/review': <AuditOutlined />,
+  '/topic/library': <DatabaseOutlined />,
+  '/topicApply': <CheckSquareOutlined />,
+  '/document': <FolderOutlined />,
+  '/document/taskbook': <ProfileOutlined />,
+  '/document/proposal': <FileTextOutlined />,
+  '/document/midterm': <FieldTimeOutlined />,
+  '/document/final': <ReadOutlined />,
+  '/plagiarism': <SearchOutlined />,
+  '/defense': <SolutionOutlined />,
+  '/defense/group': <TeamOutlined />,
+  '/defense/review': <EyeOutlined />,
+  '/defense/score': <TrophyOutlined />,
+  '/score': <BarChartOutlined />,
+  '/process': <SwapOutlined />,
+  '/process/changeAdvisor': <UserSwitchOutlined />,
+  '/config': <ToolOutlined />,
+  '/config/timeline': <ClockCircleOutlined />,
+  '/config/scoreTemplate': <TableOutlined />,
+  '/config/integration': <ApiOutlined />,
+  '/audit': <FileSearchOutlined />,
+  '/report': <PieChartOutlined />,
+};
 
 /** 从权限树递归过滤出当前用户有权限的菜单（type=1 且有 path） */
 function filterMenus(nodes: PermissionTreeVO[], permissions: string[]): MenuDataItem[] {
@@ -20,7 +88,7 @@ function filterMenus(nodes: PermissionTreeVO[], permissions: string[]): MenuData
     const item: MenuDataItem = {
       path: node.path,
       name: node.name,
-      // icon 可选，ProLayout 支持字符串 icon 名（需配合 icon 图标库，这里暂用 name 首字符）
+      icon: MENU_ICON_MAP[node.path],
     };
     if (children.length > 0) {
       item.children = children;
@@ -36,7 +104,7 @@ function filterMenus(nodes: PermissionTreeVO[], permissions: string[]): MenuData
   return result;
 }
 
-/** 根据当前 pathname 在菜单树中查找路径，用于生成面包屑与标题 */
+/** 根据当前 pathname 在菜单树中查找路径，用于生成 Tag 标签 */
 function findMenuPath(menus: MenuDataItem[], pathname: string): MenuDataItem[] {
   for (const item of menus) {
     if (item.path === pathname) {
@@ -76,17 +144,25 @@ export default function BasicLayout() {
     return { path: '/', routes: menus };
   }, [menuTree, permissions]);
 
-  // 当前页对应的菜单路径，用于生成面包屑与标题
-  const breadcrumbItems = useMemo(() => {
-    const menus = filterMenus(menuTree ?? [], permissions);
-    const path = findMenuPath(menus, location.pathname);
-    return path.map((item) => ({ title: item.name as string }));
-  }, [menuTree, permissions, location.pathname]);
+  const addTab = useTabsStore((s) => s.addTab);
+  const resetTabs = useTabsStore((s) => s.reset);
 
-  const currentTitle = useMemo(() => {
-    if (breadcrumbItems.length === 0) return undefined;
-    return breadcrumbItems[breadcrumbItems.length - 1].title;
-  }, [breadcrumbItems]);
+  // 刷新当前页：通过改变 key 强制重新挂载 Outlet
+  const [outletKey, setOutletKey] = useState(0);
+  const handleRefresh = () => setOutletKey((k) => k + 1);
+
+  // 监听路由变化，自动添加标签页
+  useEffect(() => {
+    const pathname = location.pathname;
+    if (pathname === '/') {
+      addTab({ path: '/', title: '首页', closable: false });
+      return;
+    }
+    const menus = filterMenus(menuTree ?? [], permissions);
+    const path = findMenuPath(menus, pathname);
+    const title = path.length > 0 ? (path[path.length - 1].name as string) : pathname;
+    addTab({ path: pathname, title, closable: true });
+  }, [location.pathname, menuTree, permissions, addTab]);
 
   const handleLogout = async () => {
     try {
@@ -95,6 +171,7 @@ export default function BasicLayout() {
       // 忽略退出登录接口错误
     } finally {
       useUserStore.getState().clear();
+      resetTabs();
       message.success('已退出登录');
       navigate('/login', { replace: true });
     }
@@ -118,6 +195,22 @@ export default function BasicLayout() {
       logo={false}
       route={route}
       location={{ pathname: location.pathname }}
+      // 侧边栏使用浅色主题（白底黑字）
+      navTheme="light"
+      // 通过 token 强制 header 与 sider 背景为白色、文字为黑色
+      token={{
+        header: {
+          colorBgHeader: '#ffffff',
+          colorHeaderTitle: '#000000',
+          colorTextMenu: '#000000',
+          colorTextMenuSecondary: '#000000',
+        },
+        sider: {
+          colorMenuBackground: '#ffffff',
+          colorTextMenu: '#000000',
+          colorTextMenuSecondary: '#000000',
+        },
+      }}
       // 对齐 Ant Design Pro 默认布局：固定头部 + 固定侧边栏 + 流式内容宽度
       fixedHeader
       fixSiderbar
@@ -161,14 +254,15 @@ export default function BasicLayout() {
         </div>
       )}
     >
+      <TabsView onRefresh={handleRefresh} />
       <PageContainer
-        // 标题取自当前菜单项；首页不显示标题，更贴近 workplace 风格
-        title={currentTitle}
-        breadcrumb={breadcrumbItems.length > 0 ? { items: breadcrumbItems } : undefined}
-        header={{ style: { paddingInline: 24 } }}
+        // 各业务页面已自带标题区，此处隐藏 PageContainer 标题与面包屑，标签导航由 TabsView 承载
+        title={false}
+        breadcrumbRender={false}
+        header={{ style: { display: 'none' } }}
         childrenContentStyle={{ paddingInline: 24, paddingBlock: 24 }}
       >
-        <Outlet />
+        <Outlet key={outletKey} />
       </PageContainer>
     </ProLayout>
   );

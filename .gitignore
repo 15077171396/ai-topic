@@ -2,35 +2,29 @@
 .idea/
 .vscode/
 *.iml
-*.swp
-*.swo
+
+# Build
+backend/target/
+frontend/dist/
+frontend/node_modules/
+
+# Logs
+*.log
 
 # OS
 .DS_Store
 Thumbs.db
 
-# Backend
-backend/target/
-backend/.mvn/wrapper/maven-wrapper.jar
-*.class
-*.jar
-*.war
-*.log
+# 临时/测试文件
+*_token.txt
+*_id.txt
+apply_id_*.txt
+new_*.txt
+test_*.pdf
 
-# Frontend
-frontend/node_modules/
-frontend/dist/
-frontend/.env.local
-frontend/.env.*.local
+# 文件存储目录
+backend/storage/
 
-# Trae specs (local dev)
-.trae/
-
-# Logs
-*.log
-logs/
-
-# Environment
+# 环境配置
 .env
 .env.local
-.env.*.local

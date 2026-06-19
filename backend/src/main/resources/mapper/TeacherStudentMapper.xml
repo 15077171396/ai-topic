@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wxl.backend.mapper.TeacherStudentMapper">
+
+    <!-- 根据学生ID查询活跃绑定 -->
+    <select id="selectByStudentId" resultType="com.wxl.backend.model.entity.TeacherStudent">
+        SELECT * FROM teacher_student
+        WHERE student_id = #{studentId}
+        AND status = 'ACTIVE'
+        LIMIT 1
+    </select>
+
+    <!-- 根据教师ID查询名下学生列表 -->
+    <select id="selectByTeacherId" resultType="com.wxl.backend.model.entity.TeacherStudent">
+        SELECT * FROM teacher_student
+        WHERE teacher_id = #{teacherId}
+        AND status = 'ACTIVE'
+        ORDER BY bind_time DESC
+    </select>
+
+</mapper>

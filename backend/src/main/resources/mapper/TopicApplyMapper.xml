@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wxl.backend.mapper.TopicApplyMapper">
+
+    <resultMap id="TopicApplyPageVOMap" type="com.wxl.backend.model.vo.TopicApplyPageVO">
+        <id column="id" property="id"/>
+        <result column="student_id" property="studentId"/>
+        <result column="student_name" property="studentName"/>
+        <result column="topic_id" property="topicId"/>
+        <result column="topic_title" property="topicTitle"/>
+        <result column="teacher_id" property="teacherId"/>
+        <result column="teacher_name" property="teacherName"/>
+        <result column="status" property="status"/>
+        <result column="apply_time" property="applyTime"/>
+        <result column="reject_reason" property="rejectReason"/>
+        <result column="version" property="version"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 分页查询选题申请 -->
+    <select id="selectApplyPage" resultMap="TopicApplyPageVOMap">
+        SELECT
+            ta.id, ta.student_id, su.real_name AS student_name,
+            ta.topic_id, t.title AS topic_title,
+            t.teacher_id, tu.real_name AS teacher_name,
+            ta.status, ta.apply_time, ta.reject_reason,
+            ta.version, ta.create_time, ta.update_time
+        FROM topic_apply ta
+        LEFT JOIN user su ON ta.student_id = su.id
+        LEFT JOIN topic t ON ta.topic_id = t.id
+        LEFT JOIN user tu ON t.teacher_id = tu.id
+        <where>
+            <if test="query.studentId != null">
+                AND ta.student_id = #{query.studentId}
+            </if>
+            <if test="query.topicId != null">
+                AND ta.topic_id = #{query.topicId}
+            </if>
+            <if test="query.teacherId != null">
+                AND t.teacher_id = #{query.teacherId}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND ta.status = #{query.status}
+            </if>
+        </where>
+        ORDER BY ta.apply_time DESC
+    </select>
+
+    <!-- 查询学生的活跃申请 -->
+    <select id="selectActiveApplyByStudentId" resultType="com.wxl.backend.model.entity.TopicApply">
+        SELECT * FROM topic_apply
+        WHERE student_id = #{studentId}
+        AND status IN ('PENDING', 'APPROVED')
+        LIMIT 1
+    </select>
+
+    <!-- 查询超时的 PENDING 申请 -->
+    <select id="selectTimeoutPendingApplies" resultType="com.wxl.backend.model.entity.TopicApply">
+        SELECT * FROM topic_apply
+        WHERE status = 'PENDING'
+        AND apply_time &lt; DATE_SUB(NOW(), INTERVAL #{timeoutHours} HOUR)
+    </select>
+
+</mapper>

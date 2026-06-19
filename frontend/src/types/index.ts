@@ -5,3 +5,7 @@ export * from './role';
 export * from './permission';
 export * from './department';
 export * from './major';
+export * from './topic';
+export * from './topicApply';
+export * from './teacherStudent';
+export * from './document';

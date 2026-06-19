@@ -1,0 +1,22 @@
+/* 侧边栏：将收缩/展开按钮从顶部移到底部，占满整行居中显示 */
+.ant-layout-sider-children .ant-pro-sider-collapsed-button {
+  position: static !important;
+  margin-top: auto !important;
+  margin-left: -8px !important;
+  margin-right: -8px !important;
+  width: auto !important;
+  height: 40px !important;
+  border-radius: 0 !important;
+  background-color: #fafafa !important;
+  box-shadow: none !important;
+  border-top: 1px solid #f0f0f0 !important;
+}
+
+.ant-layout-sider-children .ant-pro-sider-collapsed-button:hover {
+  background-color: #f0f0f0 !important;
+}
+
+/* 隐藏 PageContainer 渲染的空 header 盒子 */
+.ant-pro-page-container .ant-page-header-no-children {
+  display: none !important;
+}
